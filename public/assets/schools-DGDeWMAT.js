@@ -1,0 +1,1 @@
+import{t as e}from"./client-DMhmF-cn.js";var t={getAll:async()=>(await e.get(`/schools`)).data,getDetail:async t=>(await e.get(`/schools/${t}/students`)).data,create:async t=>(await e.post(`/schools`,t)).data,update:async(t,n)=>(await e.put(`/schools/${t}`,n)).data,delete:async t=>(await e.delete(`/schools/${t}`)).data};export{t};
