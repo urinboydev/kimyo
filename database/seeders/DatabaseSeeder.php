@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             ElementSeeder::class,
             FormulaSeeder::class,
             QuizSeeder::class,
+            ChemistryTopicsQuizSeeder::class,
             GeographyPoliticalMapSeeder::class,
             GeographyContinentsSeeder::class,
             GeographyCapitalsSeeder::class,
@@ -30,6 +31,8 @@ class DatabaseSeeder extends Seeder
             AppSettingSeeder::class,
             ChemicalReactionSeeder::class,
             NeighborCountrySeeder::class,
+            InterestingTasksPdfContentSeeder::class,
+            DocumentSeeder::class,
         ]);
 
         User::factory()->create([

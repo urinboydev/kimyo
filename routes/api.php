@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\InterestingTaskController;
 use App\Http\Controllers\Api\LanguageController;
 use App\Http\Controllers\Api\ElementController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\SchoolController;
 use App\Http\Controllers\Api\MineController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\FormulaController;
@@ -12,6 +14,7 @@ use App\Http\Controllers\Api\ChemicalReactionController;
 use App\Http\Controllers\Api\ChemicalReactionTypeController;
 use App\Http\Controllers\Api\ChemicalReactionSymbolController;
 use App\Http\Controllers\Api\StandaloneQuizController;
+use App\Http\Controllers\Api\QuizAttemptController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\MobileAuthController;
 use App\Http\Controllers\Api\MobileReviewController;
@@ -22,6 +25,16 @@ use App\Http\Controllers\Api\V1\AuthorAdditionalInfoController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+/**
+ * API kalitisiz — faqat ruxsat etilgan public-disk yo‘llari.
+ * Flutter web /storage ga to‘g‘ridan-to‘g‘ri murojaatda CORS bo‘lmaydi; shu marshrut cors.php (api/*) orqali yopiladi.
+ */
+Route::prefix('v1')->group(function () {
+    // {path} ichida '/' bo‘lishi kerak (masalan task-questions/5/fayl.jpg) — oddiy `.+` bitta segment bilan cheklanadi.
+    Route::get('public-storage/{path}', [InterestingTaskController::class, 'publicStorageFile'])
+        ->where('path', '.*');
+});
 
 Route::prefix('v1')->middleware('api.key')->group(function () {
     Route::get('/user', function (Request $request) {
@@ -72,6 +85,21 @@ Route::prefix('v1')->middleware('api.key')->group(function () {
     Route::get('documents', [DocumentController::class, 'index']);
     Route::get('documents/{document}', [DocumentController::class, 'show']);
 
+    // Interesting tasks — GET ro‘yxat / bitta mavzu (token bo‘lsa admin: barchasi, token yo‘q: faqat faol)
+    Route::middleware('sanctum.bearer')->group(function () {
+        Route::get('interesting-tasks', [InterestingTaskController::class, 'listTasks']);
+        Route::get('interesting-tasks/{id}', [InterestingTaskController::class, 'showTask'])->whereNumber('id');
+    });
+    Route::middleware(['sanctum.bearer', 'auth:sanctum'])->post(
+        'interesting-tasks/{id}/submit',
+        [InterestingTaskController::class, 'submit']
+    )->whereNumber('id');
+
+    Route::middleware(['sanctum.bearer', 'auth:sanctum'])->post(
+        'standalone-quizzes/{id}/attempts',
+        [QuizAttemptController::class, 'store']
+    )->whereNumber('id');
+
     Route::get('neighbor-countries', [\App\Http\Controllers\Api\NeighborCountryController::class, 'index']);
     Route::get('neighbor-countries/{id}', [\App\Http\Controllers\Api\NeighborCountryController::class, 'show']);
     Route::get('geography-topics', [\App\Http\Controllers\Api\GeographyTopicController::class, 'index']);
@@ -82,6 +110,12 @@ Route::prefix('v1')->middleware('api.key')->group(function () {
         Route::apiResource('elements', ElementController::class)->except(['index', 'show']);
         Route::apiResource('users', UserController::class);
         Route::apiResource('roles', RoleController::class);
+        Route::apiResource('permissions', PermissionController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::get('schools/{id}/assignable-users', [SchoolController::class, 'assignableUsers'])->whereNumber('id');
+        Route::post('schools/{id}/students/attach', [SchoolController::class, 'attachStudents'])->whereNumber('id');
+        Route::post('schools/{id}/students/detach', [SchoolController::class, 'detachStudents'])->whereNumber('id');
+        Route::get('schools/{id}/students', [SchoolController::class, 'students'])->whereNumber('id');
+        Route::apiResource('schools', SchoolController::class);
         Route::apiResource('mines', MineController::class)->except(['index', 'show']);
         Route::apiResource('lessons', LessonController::class)->except(['index', 'show']);
         Route::apiResource('formulas', FormulaController::class)->except(['index', 'show']);
@@ -108,6 +142,7 @@ Route::prefix('v1')->middleware('api.key')->group(function () {
         Route::post('standalone-quizzes', [StandaloneQuizController::class, 'store']);
         Route::put('standalone-quizzes/{id}', [StandaloneQuizController::class, 'update'])->whereNumber('id');
         Route::delete('standalone-quizzes/{id}', [StandaloneQuizController::class, 'destroy'])->whereNumber('id');
+        Route::get('standalone-quizzes/{id}/attempts-report', [QuizAttemptController::class, 'adminReport'])->whereNumber('id');
 
         Route::post('documents', [DocumentController::class, 'store']);
         /** PDF yangilash: brauzer multipart + PUT ba'zida fayl kelmay qoladi — POST qabul qilamiz */
@@ -118,5 +153,24 @@ Route::prefix('v1')->middleware('api.key')->group(function () {
         // Geography routes
         Route::apiResource('neighbor-countries', \App\Http\Controllers\Api\NeighborCountryController::class);
         Route::apiResource('geography-topics', \App\Http\Controllers\Api\GeographyTopicController::class);
+
+        // Interesting tasks — admin CRUD
+        Route::apiResource('interesting-tasks', InterestingTaskController::class)->except(['index', 'show']);
+        Route::post('interesting-tasks/{taskId}/questions', [InterestingTaskController::class, 'storeQuestion'])->whereNumber('taskId');
+        /** Multipart (rasm) + PUT: fayl/maydonlar kelmay qolishi mumkin — POST ham qabul */
+        Route::post('interesting-tasks/{taskId}/questions/{questionId}', [InterestingTaskController::class, 'updateQuestion'])->whereNumber('taskId', 'questionId');
+        Route::put('interesting-tasks/{taskId}/questions/{questionId}', [InterestingTaskController::class, 'updateQuestion'])->whereNumber('taskId', 'questionId');
+        Route::delete('interesting-tasks/{taskId}/questions/{questionId}', [InterestingTaskController::class, 'destroyQuestion'])->whereNumber('taskId', 'questionId');
+
+        // Submissions — admin
+        Route::get('task-submissions', [InterestingTaskController::class, 'submissions']);
+        Route::patch('task-submissions/visibility-bulk', [InterestingTaskController::class, 'bulkUpdateSubmissionVisibility']);
+        Route::get('task-submissions/{id}', [InterestingTaskController::class, 'submissionDetail'])->whereNumber('id');
+        Route::put('task-submissions/{id}/check', [InterestingTaskController::class, 'checkSubmission'])->whereNumber('id');
+        Route::patch('task-submissions/{id}/visibility', [InterestingTaskController::class, 'updateSubmissionVisibility'])->whereNumber('id');
+
+        // My submissions — mobile auth
+        Route::get('my-submissions', [InterestingTaskController::class, 'mySubmissions']);
+        Route::get('my-submissions/{id}', [InterestingTaskController::class, 'mySubmissionDetail'])->whereNumber('id');
     });
 });

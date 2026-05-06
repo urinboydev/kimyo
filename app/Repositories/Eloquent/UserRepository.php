@@ -18,12 +18,12 @@ class UserRepository implements UserRepositoryInterface
 
     public function getAll(): Collection
     {
-        return $this->model->with('roles')->get();
+        return $this->model->with(['roles', 'school'])->get();
     }
 
     public function findById(int $id): ?User
     {
-        return $this->model->with('roles')->find($id);
+        return $this->model->with(['roles', 'school'])->find($id);
     }
 
     public function create(array $data): User
@@ -37,8 +37,8 @@ class UserRepository implements UserRepositoryInterface
         if (isset($data['role'])) {
             $user->assignRole($data['role']);
         }
-        
-        return $user;
+
+        return $user->fresh(['roles', 'school']);
     }
 
     public function update(int $id, array $data): ?User
@@ -56,7 +56,7 @@ class UserRepository implements UserRepositoryInterface
             $user->syncRoles([$data['role']]);
         }
 
-        return $user;
+        return $user->fresh(['roles', 'school']);
     }
 
     public function delete(int $id): bool

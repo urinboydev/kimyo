@@ -12,8 +12,25 @@ class ChemicalReactionType extends Model
         'name_en',
         'name_kaa',
         'formula',
+        'description_uz',
+        'description_ru',
+        'description_en',
+        'description_kaa',
+        'modal_formula',
+        'modal_badge_uz',
+        'modal_badge_ru',
+        'modal_badge_en',
+        'modal_badge_kaa',
+        'examples',
         'color_hex',
         'icon_color_hex',
         'order',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'examples' => 'array',
+        ];
+    }
 }

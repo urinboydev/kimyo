@@ -16,6 +16,41 @@ class LessonRepository implements LessonRepositoryInterface
         $this->model = $model;
     }
 
+    /**
+     * Admin panel: translations massiv — [{ "language_id": 1, "title": "...", "content": "..." }, ...].
+     * Seeder / boshqa: { "1": { "title": "...", "content": "..." }, ... }.
+     *
+     * @param  array<int|string, mixed>  $translations
+     * @return array<int, array{title: string, content: ?string}>
+     */
+    private function normalizeTranslations(array $translations): array
+    {
+        $out = [];
+
+        foreach ($translations as $key => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $languageId = isset($row['language_id'])
+                ? (int) $row['language_id']
+                : (int) $key;
+
+            $title = $row['title'] ?? '';
+            $content = array_key_exists('content', $row) ? $row['content'] : null;
+            if ($content !== null && ! is_string($content)) {
+                $content = is_scalar($content) ? (string) $content : null;
+            }
+
+            $out[$languageId] = [
+                'title' => is_string($title) ? $title : (string) $title,
+                'content' => $content,
+            ];
+        }
+
+        return $out;
+    }
+
     public function getAll(): Collection
     {
         return $this->model->with('translations.language')->orderBy('order')->get();
@@ -35,15 +70,17 @@ class LessonRepository implements LessonRepositoryInterface
                 'is_active' => $data['is_active'] ?? true,
             ]);
 
-            foreach ($data['translations'] as $langId => $trans) {
+            $normalized = $this->normalizeTranslations($data['translations']);
+
+            foreach ($normalized as $langId => $trans) {
                 $lesson->translations()->create([
                     'language_id' => $langId,
                     'title' => $trans['title'],
-                    'content' => $trans['content'] ?? null,
+                    'content' => $trans['content'],
                 ]);
             }
 
-            return $lesson->load('translations');
+            return $lesson->fresh()->load('translations.language');
         });
     }
 
@@ -60,15 +97,16 @@ class LessonRepository implements LessonRepositoryInterface
             ]);
 
             if (isset($data['translations'])) {
-                foreach ($data['translations'] as $langId => $trans) {
+                $normalized = $this->normalizeTranslations($data['translations']);
+                foreach ($normalized as $langId => $trans) {
                     $lesson->translations()->updateOrCreate(
                         ['language_id' => $langId],
-                        ['title' => $trans['title'], 'content' => $trans['content'] ?? null]
+                        ['title' => $trans['title'], 'content' => $trans['content']]
                     );
                 }
             }
 
-            return $lesson->refresh()->load('translations');
+            return $lesson->refresh()->load('translations.language');
         });
     }
 

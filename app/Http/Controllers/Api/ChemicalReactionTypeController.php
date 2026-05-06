@@ -56,6 +56,17 @@ class ChemicalReactionTypeController extends Controller
             'name_en' => 'nullable|string|max:255',
             'name_kaa' => 'nullable|string|max:255',
             'formula' => 'required|string|max:255',
+            'description_uz' => 'nullable|string',
+            'description_ru' => 'nullable|string',
+            'description_en' => 'nullable|string',
+            'description_kaa' => 'nullable|string',
+            'modal_formula' => 'nullable|string',
+            'modal_badge_uz' => 'nullable|string|max:255',
+            'modal_badge_ru' => 'nullable|string|max:255',
+            'modal_badge_en' => 'nullable|string|max:255',
+            'modal_badge_kaa' => 'nullable|string|max:255',
+            'examples' => 'nullable|array',
+            'examples.*' => 'string|max:500',
             'color_hex' => 'required|string',
             'icon_color_hex' => 'required|string',
             'order' => 'nullable|integer|min:0',
@@ -79,6 +90,9 @@ class ChemicalReactionTypeController extends Controller
             $data[$k] = $norm;
         }
         $data['order'] = $data['order'] ?? 0;
+        if (array_key_exists('examples', $data) && is_array($data['examples'])) {
+            $data['examples'] = array_values(array_filter($data['examples'], fn ($e) => is_string($e) && $e !== ''));
+        }
         $type = ChemicalReactionType::query()->create($data);
 
         return response()->json([
@@ -110,6 +124,17 @@ class ChemicalReactionTypeController extends Controller
             'name_en' => 'nullable|string|max:255',
             'name_kaa' => 'nullable|string|max:255',
             'formula' => 'sometimes|required|string|max:255',
+            'description_uz' => 'nullable|string',
+            'description_ru' => 'nullable|string',
+            'description_en' => 'nullable|string',
+            'description_kaa' => 'nullable|string',
+            'modal_formula' => 'nullable|string',
+            'modal_badge_uz' => 'nullable|string|max:255',
+            'modal_badge_ru' => 'nullable|string|max:255',
+            'modal_badge_en' => 'nullable|string|max:255',
+            'modal_badge_kaa' => 'nullable|string|max:255',
+            'examples' => 'nullable|array',
+            'examples.*' => 'string|max:500',
             'color_hex' => 'sometimes|required|string',
             'icon_color_hex' => 'sometimes|required|string',
             'order' => 'nullable|integer|min:0',
@@ -133,6 +158,9 @@ class ChemicalReactionTypeController extends Controller
                 }
                 $data[$k] = $norm;
             }
+        }
+        if (array_key_exists('examples', $data) && is_array($data['examples'])) {
+            $data['examples'] = array_values(array_filter($data['examples'], fn ($e) => is_string($e) && $e !== ''));
         }
         $chemicalReactionType->update($data);
 

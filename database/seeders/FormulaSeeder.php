@@ -173,10 +173,10 @@ class FormulaSeeder extends Seeder
                 'molar_mass' => 74.093,
                 'category' => 'popular',
                 'translations' => [
-                    1 => ['name' => 'Ohak (so\'ndirilgan)'],
-                    2 => ['name' => 'Гашеная известь'],
-                    3 => ['name' => 'Slaked lime'],
-                    4 => ['name' => 'Oshak'],
+                    1 => ['name' => 'Kalsiy gidroksid (so\'ndirilgan ohak)'],
+                    2 => ['name' => 'Гидроксид кальция (гашеная известь)'],
+                    3 => ['name' => 'Calcium hydroxide (slaked lime)'],
+                    4 => ['name' => 'Kalsiy gidroksid (jaǧılmış ohak)'],
                 ],
                 'elements' => [
                     'Ca' => 1,

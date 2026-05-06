@@ -33,7 +33,8 @@ class UserController extends Controller
             'username' => 'nullable|string|max:64|unique:users|alpha_dash',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8',
-            'role' => 'nullable|string|exists:roles,name'
+            'role' => 'nullable|string|exists:roles,name',
+            'school_id' => 'nullable|integer|exists:schools,id',
         ]);
 
         if ($validator->fails()) {
@@ -47,7 +48,7 @@ class UserController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => ['user' => $user->load('roles')]
+            'data' => ['user' => $user->load(['roles', 'school'])]
         ], 201);
     }
 
@@ -75,7 +76,8 @@ class UserController extends Controller
             'username' => 'nullable|string|max:64|unique:users,username,'.$id.'|alpha_dash',
             'email' => 'string|email|max:255|unique:users,email,'.$id,
             'password' => 'nullable|string|min:8',
-            'role' => 'nullable|string|exists:roles,name'
+            'role' => 'nullable|string|exists:roles,name',
+            'school_id' => 'nullable|integer|exists:schools,id',
         ]);
 
         if ($validator->fails()) {
@@ -96,7 +98,7 @@ class UserController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => ['user' => $user->load('roles')]
+            'data' => ['user' => $user->load(['roles', 'school'])]
         ]);
     }
 

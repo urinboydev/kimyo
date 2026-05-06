@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Lesson;
 use App\Repositories\Interfaces\LessonRepositoryInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,9 +33,10 @@ class LessonController extends Controller
             'type' => 'required|in:theory,practice,lab',
             'order' => 'integer',
             'is_active' => 'boolean',
-            'translations' => 'required|array',
+            'translations' => 'required|array|min:1',
+            'translations.*.language_id' => 'sometimes|integer|exists:languages,id',
             'translations.*.title' => 'required|string|max:255',
-            'translations.*.content' => 'nullable|string'
+            'translations.*.content' => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
@@ -52,16 +54,9 @@ class LessonController extends Controller
         ], 201);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Lesson $lesson): JsonResponse
     {
-        $lesson = $this->repository->findById($id);
-
-        if (!$lesson) {
-            return response()->json([
-                'status' => 'fail',
-                'message' => 'Lesson not found'
-            ], 404);
-        }
+        $lesson->load('translations.language');
 
         return response()->json([
             'status' => 'success',
@@ -69,15 +64,16 @@ class LessonController extends Controller
         ]);
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function update(Request $request, Lesson $lesson): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'type' => 'in:theory,practice,lab',
             'order' => 'integer',
             'is_active' => 'boolean',
             'translations' => 'array',
-            'translations.*.title' => 'string|max:255',
-            'translations.*.content' => 'nullable|string'
+            'translations.*.language_id' => 'sometimes|integer|exists:languages,id',
+            'translations.*.title' => 'nullable|string|max:255',
+            'translations.*.content' => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
@@ -87,26 +83,26 @@ class LessonController extends Controller
             ], 422);
         }
 
-        $lesson = $this->repository->update($id, $request->all());
+        $updated = $this->repository->update($lesson->id, $request->all());
 
-        if (!$lesson) {
+        if ($updated === null) {
             return response()->json([
                 'status' => 'fail',
-                'message' => 'Lesson not found'
+                'message' => 'Lesson not found',
             ], 404);
         }
 
         return response()->json([
             'status' => 'success',
-            'data' => ['lesson' => $lesson]
+            'data' => ['lesson' => $updated]
         ]);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Lesson $lesson): JsonResponse
     {
-        $deleted = $this->repository->delete($id);
+        $deleted = $this->repository->delete($lesson->id);
 
-        if (!$deleted) {
+        if (! $deleted) {
             return response()->json([
                 'status' => 'fail',
                 'message' => 'Lesson not found'
@@ -115,7 +111,7 @@ class LessonController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => null
-        ], 204);
+            'data' => null,
+        ]);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Element;
 use App\Repositories\Interfaces\ElementRepositoryInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -66,13 +67,57 @@ class ElementController extends Controller
     )]
     public function index()
     {
-        $elements = $this->repository->all();
-        return response()->json([
-            'status' => 'success',
-            'data' => [
-                'elements' => $elements
-            ]
-        ]);
+        $elements = $this->repository->all()->map(function (Element $e) {
+            return [
+                'id' => $e->id,
+                'atomic_number' => (int) $e->atomic_number,
+                'symbol' => $e->symbol,
+                'mass' => is_numeric($e->mass) ? (float) $e->mass : 0.0,
+                'color_hex' => $e->color_hex,
+                'type' => $e->type,
+                'translations' => $e->translations->map(function ($t) {
+                    $lang = $t->language;
+
+                    return [
+                        'id' => $t->id,
+                        'element_id' => $t->element_id,
+                        'language_id' => $t->language_id,
+                        'name' => $this->utf8Safe($t->name),
+                        'description' => $this->utf8Safe($t->description),
+                        'language' => $lang ? [
+                            'id' => $lang->id,
+                            'code' => $lang->code,
+                            'name' => $this->utf8Safe($lang->name ?? null),
+                        ] : null,
+                    ];
+                })->values(),
+            ];
+        });
+
+        return response()->json(
+            [
+                'status' => 'success',
+                'data' => [
+                    'elements' => $elements,
+                ],
+            ],
+            200,
+            [],
+            JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE
+        );
+    }
+
+    private function utf8Safe(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if ($value === '') {
+            return '';
+        }
+        $clean = @iconv('UTF-8', 'UTF-8//IGNORE', $value);
+
+        return $clean !== false ? $clean : '';
     }
 
     #[OA\Post(

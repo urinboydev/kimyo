@@ -67,6 +67,11 @@ class RepositoryServiceProvider extends ServiceProvider
             \App\Repositories\Interfaces\NeighborCountryRepositoryInterface::class,
             \App\Repositories\Eloquent\NeighborCountryRepository::class
         );
+
+        $this->app->bind(
+            \App\Repositories\Interfaces\SchoolRepositoryInterface::class,
+            \App\Repositories\Eloquent\SchoolRepository::class
+        );
     }
 
     /**

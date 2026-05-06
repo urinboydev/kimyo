@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Repositories\Interfaces\MobileAuthRepositoryInterface;
+use App\Support\KarakalpakDistricts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -68,9 +69,11 @@ class MobileAuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6|confirmed',
+            'name'           => 'required|string|max:255',
+            'phone'          => 'required|string|max:32|unique:users,phone',
+            'district'       => ['nullable', 'string', 'max:120', Rule::in(KarakalpakDistricts::NAMES)],
+            'school_number'  => 'nullable|integer|min:1|max:100',
+            'password'       => 'required|string|min:6|confirmed',
         ]);
 
         if ($validator->fails()) {
@@ -80,7 +83,7 @@ class MobileAuthController extends Controller
             ], 400);
         }
 
-        $result = $this->mobileAuthRepository->register($request->only('name', 'email', 'password'));
+        $result = $this->mobileAuthRepository->register($validator->validated());
 
         return response()->json([
             'status' => 'success',
@@ -150,7 +153,7 @@ class MobileAuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'email'    => 'required|email',
+            'login'    => 'required|string',
             'password' => 'required|string',
         ]);
 
@@ -161,12 +164,12 @@ class MobileAuthController extends Controller
             ], 400);
         }
 
-        $result = $this->mobileAuthRepository->login($request->only('email', 'password'));
+        $result = $this->mobileAuthRepository->login($request->only('login', 'password'));
 
         if (!$result) {
             return response()->json([
                 'status' => 'fail',
-                'data'   => ['message' => "Email yoki parol noto'g'ri"],
+                'data'   => ['message' => "Login yoki parol noto'g'ri"],
             ], 401);
         }
 
@@ -285,6 +288,7 @@ class MobileAuthController extends Controller
             'phone'        => 'nullable|string|max:32',
             'school_name'  => 'nullable|string|max:255',
             'grade'        => 'nullable|string|max:50',
+            'school_id'    => 'nullable|integer|exists:schools,id',
         ]);
 
         if ($validator->fails()) {
