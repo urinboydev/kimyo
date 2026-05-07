@@ -116,8 +116,13 @@ class ElementController extends Controller
             return '';
         }
         $clean = @iconv('UTF-8', 'UTF-8//IGNORE', $value);
+        if ($clean === false) {
+            return '';
+        }
+        // JSON/parser buzuvchi boshqaruv belgilari (vertikal tab, 0x7F va h.k.)
+        $clean = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $clean);
 
-        return $clean !== false ? $clean : '';
+        return $clean;
     }
 
     #[OA\Post(

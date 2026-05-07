@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Lesson;
+use App\Models\LessonLabItem;
 use App\Models\LessonTranslation;
 use Database\Seeders\Concerns\SeedsTranslatableByLanguageCode;
 use Illuminate\Database\Seeder;
@@ -15,6 +16,7 @@ class LessonSeeder extends Seeder
     public function run(): void
     {
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        LessonLabItem::truncate();
         Lesson::truncate();
         LessonTranslation::truncate();
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');

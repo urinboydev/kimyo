@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             LanguageSeeder::class,
             RolesAndPermissionsSeeder::class,
             LessonSeeder::class,
+            LessonLabItemSeeder::class,
             ElementSeeder::class,
             FormulaSeeder::class,
             QuizSeeder::class,

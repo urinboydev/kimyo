@@ -46,6 +46,10 @@ class UserRepository implements UserRepositoryInterface
         $user = $this->findById($id);
         if (!$user) return null;
 
+        if (isset($data['password']) && $data['password'] === '') {
+            unset($data['password']);
+        }
+
         if (isset($data['password'])) {
             $data['password'] = Hash::make($data['password']);
         }

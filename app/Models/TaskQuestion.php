@@ -11,6 +11,7 @@ class TaskQuestion extends Model
     public const TYPE_IMAGE       = 'image';
     public const TYPE_MATCH       = 'match';
     public const TYPE_WORD_SEARCH = 'word_search';
+    public const TYPE_MATRIX_CLASSIFICATION = 'matrix_classification';
 
     protected $fillable = ['task_id', 'body', 'sort_order', 'question_type', 'image_path', 'match_data'];
 

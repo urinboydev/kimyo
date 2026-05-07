@@ -62,7 +62,7 @@ class InterestingTaskController extends Controller
         $task = InterestingTask::findOrFail($taskId);
 
         $v = Validator::make($request->all(), [
-            'question_type'              => 'required|in:text,image,match,word_search',
+            'question_type'              => 'required|in:text,image,match,word_search,matrix_classification',
             'body'                       => 'required|string',
             'sort_order'                 => 'integer|min:0',
             'image'                      => 'nullable|image|max:5120',
@@ -78,6 +78,20 @@ class InterestingTaskController extends Controller
             'word_search_clues.*.formula'     => 'required|string|max:200',
             'word_search_clues.*.common_name' => 'required|string|max:200',
             'word_search_clues.*.answer'      => 'required|string|max:200',
+            // matrix_classification
+            'matrix_data'                => 'nullable|array',
+            'matrix_data.rows'           => 'nullable|array|min:2',
+            'matrix_data.rows.*.id'      => 'required|integer|min:1',
+            'matrix_data.rows.*.text'    => 'required|string|max:4000',
+            'matrix_data.answer_key'                 => 'nullable|array',
+            'matrix_data.answer_key.method'          => 'nullable|array',
+            'matrix_data.answer_key.method.*'        => 'in:solve,ammonia,none',
+            'matrix_data.answer_key.order'           => 'nullable|array',
+            'matrix_data.answer_key.order.*'         => 'integer|min:1|max:200',
+            'matrix_data.sequence'                   => 'nullable|array',
+            'matrix_data.sequence.enabled'           => 'nullable|boolean',
+            'matrix_data.sequence.label'             => 'nullable|string|max:255',
+            'matrix_data.sequence.max_step'          => 'nullable|integer|min:1|max:200',
         ]);
 
         $type = $request->input('question_type');
@@ -104,6 +118,21 @@ class InterestingTaskController extends Controller
                 }
                 if (count($clues) < 1) {
                     $validator->errors()->add('word_search_clues', 'Kamida 1 ta maslahat (izoh) kiritilishi kerak.');
+                }
+            });
+        }
+
+        if ($type === TaskQuestion::TYPE_MATRIX_CLASSIFICATION) {
+            $v->after(function ($validator) use ($request) {
+                $matrixData = $request->input('matrix_data');
+                if (!is_array($matrixData)) {
+                    $validator->errors()->add('matrix_data', 'Jadval turi uchun matrix_data majburiy.');
+                    return;
+                }
+
+                $rows = $matrixData['rows'] ?? [];
+                if (!is_array($rows) || count($rows) < 2) {
+                    $validator->errors()->add('matrix_data.rows', 'Kamida 2 ta qator kiriting.');
                 }
             });
         }
@@ -137,6 +166,9 @@ class InterestingTaskController extends Controller
                 }, $clues, array_keys($clues)),
             ];
         }
+        if ($type === TaskQuestion::TYPE_MATRIX_CLASSIFICATION) {
+            $matchData = $request->input('matrix_data');
+        }
 
         $q = $task->questions()->create([
             'body'           => $request->input('body'),
@@ -159,7 +191,7 @@ class InterestingTaskController extends Controller
         $q = TaskQuestion::where('task_id', $taskId)->findOrFail($questionId);
 
         $v = Validator::make($request->all(), [
-            'question_type'                   => 'sometimes|in:text,image,match,word_search',
+            'question_type'                   => 'sometimes|in:text,image,match,word_search,matrix_classification',
             'body'                            => 'sometimes|required|string',
             'sort_order'                      => 'sometimes|integer|min:0',
             'image'                           => 'nullable|image|max:5120',
@@ -175,6 +207,20 @@ class InterestingTaskController extends Controller
             'word_search_clues.*.formula'     => 'required|string|max:200',
             'word_search_clues.*.common_name' => 'required|string|max:200',
             'word_search_clues.*.answer'      => 'required|string|max:200',
+            // matrix_classification
+            'matrix_data'                     => 'nullable|array',
+            'matrix_data.rows'                => 'nullable|array|min:2',
+            'matrix_data.rows.*.id'           => 'required|integer|min:1',
+            'matrix_data.rows.*.text'         => 'required|string|max:4000',
+            'matrix_data.answer_key'                 => 'nullable|array',
+            'matrix_data.answer_key.method'          => 'nullable|array',
+            'matrix_data.answer_key.method.*'        => 'in:solve,ammonia,none',
+            'matrix_data.answer_key.order'           => 'nullable|array',
+            'matrix_data.answer_key.order.*'         => 'integer|min:1|max:200',
+            'matrix_data.sequence'                   => 'nullable|array',
+            'matrix_data.sequence.enabled'           => 'nullable|boolean',
+            'matrix_data.sequence.label'             => 'nullable|string|max:255',
+            'matrix_data.sequence.max_step'          => 'nullable|integer|min:1|max:200',
         ]);
 
         $type = $request->has('question_type') ? $request->input('question_type') : $q->question_type;
@@ -230,6 +276,24 @@ class InterestingTaskController extends Controller
                     $validator->errors()->add('word_search_clues', 'So\'z qidirish izohlarini yuboring.');
                 }
             }
+
+            if ($type === TaskQuestion::TYPE_MATRIX_CLASSIFICATION) {
+                $hasMatrixData = $request->has('matrix_data');
+                $switchingToMatrix = $request->input('question_type') === TaskQuestion::TYPE_MATRIX_CLASSIFICATION
+                    && $q->question_type !== TaskQuestion::TYPE_MATRIX_CLASSIFICATION;
+
+                if ($hasMatrixData) {
+                    $matrixData = $request->input('matrix_data');
+                    $rows = is_array($matrixData) ? ($matrixData['rows'] ?? []) : [];
+                    if (!is_array($rows) || count($rows) < 2) {
+                        $validator->errors()->add('matrix_data.rows', 'Kamida 2 ta qator kiriting.');
+                    }
+                }
+
+                if ($switchingToMatrix && !$hasMatrixData) {
+                    $validator->errors()->add('matrix_data', 'Jadval savoli uchun matrix_data yuborilishi kerak.');
+                }
+            }
         });
 
         if ($v->fails()) {
@@ -253,8 +317,12 @@ class InterestingTaskController extends Controller
                 Storage::disk('public')->delete($q->image_path);
                 $updates['image_path'] = null;
             }
-            // match_data faqat match yoki word_search bo'lmagan turga o'tganda tozalanadi
-            if ($newType !== TaskQuestion::TYPE_MATCH && $newType !== TaskQuestion::TYPE_WORD_SEARCH) {
+            // match_data faqat maxsus turlar (match, word_search, matrix_classification) bo'lmaganda tozalanadi
+            if (
+                $newType !== TaskQuestion::TYPE_MATCH &&
+                $newType !== TaskQuestion::TYPE_WORD_SEARCH &&
+                $newType !== TaskQuestion::TYPE_MATRIX_CLASSIFICATION
+            ) {
                 $updates['match_data'] = null;
             }
         }
@@ -279,6 +347,10 @@ class InterestingTaskController extends Controller
                     ];
                 }, $clues, array_keys($clues)),
             ];
+        }
+
+        if ($type === TaskQuestion::TYPE_MATRIX_CLASSIFICATION && $request->has('matrix_data')) {
+            $updates['match_data'] = $request->input('matrix_data');
         }
 
         if (!empty($updates)) {
@@ -312,7 +384,7 @@ class InterestingTaskController extends Controller
 
     public function submissions(Request $request): JsonResponse
     {
-        $query = TaskSubmission::with(['task:id,title', 'user:id,name,email'])
+        $query = TaskSubmission::with(['task:id,title', 'user:id,name,email,school_id'])
             ->orderByDesc('created_at');
 
         if ($request->has('task_id')) {
@@ -320,6 +392,26 @@ class InterestingTaskController extends Controller
         }
         if ($request->has('status')) {
             $query->where('status', $request->input('status'));
+        }
+
+        // Maktab filtri (user.school_id orqali)
+        if ($request->filled('school_id')) {
+            $query->whereHas('user', function ($q) use ($request) {
+                $q->where('school_id', $request->integer('school_id'));
+            });
+        }
+
+        // O'quv yili filtri — "YYYY-YYYY" formatida, masalan "2025-2026"
+        // O'quv yili: sentyabr 1 → keyingi yil avg 31
+        if ($request->filled('academic_year')) {
+            $parts = explode('-', $request->input('academic_year'));
+            if (count($parts) === 2 && is_numeric($parts[0]) && is_numeric($parts[1])) {
+                $startYear = (int) $parts[0];
+                $endYear   = (int) $parts[1];
+                $from = "{$startYear}-09-01 00:00:00";
+                $to   = "{$endYear}-08-31 23:59:59";
+                $query->whereBetween('created_at', [$from, $to]);
+            }
         }
 
         return response()->json(['status' => 'success', 'data' => ['submissions' => $query->get()]]);
@@ -333,16 +425,21 @@ class InterestingTaskController extends Controller
             'answers.question:id,body,sort_order,question_type,image_path,match_data',
         ])->findOrFail($submissionId);
 
+        $sub->answers->each(function (TaskAnswer $answer): void {
+            $answer->setAttribute('auto_check', $this->buildAutoCheck($answer));
+        });
+
         return response()->json(['status' => 'success', 'data' => ['submission' => $sub]]);
     }
 
     public function checkSubmission(Request $request, int $submissionId): JsonResponse
     {
-        $sub = TaskSubmission::with('answers')->findOrFail($submissionId);
+        $sub = TaskSubmission::with('answers.question')->findOrFail($submissionId);
 
         $v = Validator::make($request->all(), [
             'teacher_comment' => 'nullable|string',
             'result_visible'  => 'boolean',
+            'use_auto_grading'=> 'boolean',
             'answers'         => 'array',
             'answers.*.id'    => 'required|integer|exists:task_answers,id',
             'answers.*.is_correct'      => 'nullable|boolean',
@@ -353,12 +450,29 @@ class InterestingTaskController extends Controller
 
         $data = $v->validated();
 
+        $useAutoGrading = (bool) ($data['use_auto_grading'] ?? false);
+        $answersById = $sub->answers->keyBy('id');
+
         foreach ($data['answers'] ?? [] as $answerData) {
+            /** @var TaskAnswer|null $answerModel */
+            $answerModel = $answersById->get((int) $answerData['id']);
+            $auto = $useAutoGrading && $answerModel
+                ? $this->buildAutoCheck($answerModel)
+                : ['supported' => false, 'is_correct' => null, 'score' => null];
+
+            $isCorrect = array_key_exists('is_correct', $answerData)
+                ? $answerData['is_correct']
+                : (($auto['supported'] ?? false) ? ($auto['is_correct'] ?? null) : null);
+
+            $score = array_key_exists('score', $answerData)
+                ? (int) $answerData['score']
+                : (($auto['supported'] ?? false) && isset($auto['score']) ? (int) $auto['score'] : 0);
+
             TaskAnswer::where('id', $answerData['id'])
                 ->where('submission_id', $sub->id)
                 ->update([
-                    'is_correct'      => $answerData['is_correct'] ?? null,
-                    'score'           => $answerData['score'] ?? 0,
+                    'is_correct'      => $isCorrect,
+                    'score'           => $score,
                     'teacher_comment' => $answerData['teacher_comment'] ?? null,
                 ]);
         }
@@ -398,6 +512,86 @@ class InterestingTaskController extends Controller
         $sub->refresh();
 
         return response()->json(['status' => 'success', 'data' => ['result_visible' => (bool) $sub->result_visible]]);
+    }
+
+    /** Bitta topshiriqni o'chirish */
+    public function destroySubmission(int $submissionId): JsonResponse
+    {
+        $sub = TaskSubmission::findOrFail($submissionId);
+        $sub->answers()->delete();
+        $sub->delete();
+
+        return response()->json(['status' => 'success', 'data' => null]);
+    }
+
+    /** Bitta topshiriqni qayta ishlashga qaytarish (pending) */
+    public function resetSubmission(int $submissionId): JsonResponse
+    {
+        $sub = TaskSubmission::findOrFail($submissionId);
+
+        $sub->update([
+            'status'          => 'pending',
+            'total_score'     => 0,
+            'teacher_comment' => null,
+            'result_visible'  => false,
+            'checked_at'      => null,
+        ]);
+
+        $sub->answers()->update([
+            'is_correct'      => null,
+            'score'           => 0,
+            'teacher_comment' => null,
+        ]);
+
+        return response()->json(['status' => 'success', 'data' => ['submission' => $sub->fresh()]]);
+    }
+
+    /** Ommaviy o'chirish */
+    public function bulkDestroySubmissions(Request $request): JsonResponse
+    {
+        $v = Validator::make($request->all(), [
+            'submission_ids'   => 'required|array|min:1',
+            'submission_ids.*' => 'integer|exists:task_submissions,id',
+        ]);
+        if ($v->fails()) {
+            return $this->fail($v->errors(), 422);
+        }
+
+        $ids = $v->validated()['submission_ids'];
+        TaskAnswer::whereIn('submission_id', $ids)->delete();
+        $deleted = TaskSubmission::whereIn('id', $ids)->delete();
+
+        return response()->json(['status' => 'success', 'data' => ['deleted' => $deleted]]);
+    }
+
+    /** Ommaviy qayta ishlashga qaytarish */
+    public function bulkResetSubmissions(Request $request): JsonResponse
+    {
+        $v = Validator::make($request->all(), [
+            'submission_ids'   => 'required|array|min:1',
+            'submission_ids.*' => 'integer|exists:task_submissions,id',
+        ]);
+        if ($v->fails()) {
+            return $this->fail($v->errors(), 422);
+        }
+
+        $ids = $v->validated()['submission_ids'];
+
+        TaskSubmission::whereIn('id', $ids)->update([
+            'status'          => 'pending',
+            'total_score'     => 0,
+            'teacher_comment' => null,
+            'result_visible'  => false,
+            'checked_at'      => null,
+        ]);
+
+        TaskAnswer::whereIn('submission_id', $ids)->update([
+            'is_correct'      => null,
+            'score'           => 0,
+            'teacher_comment' => null,
+        ]);
+
+        return response()->json(['status' => 'success', 'data' => ['reset' => count($ids)]]);
     }
 
     /** Tanlangan tekshirilgan topshiriqlar uchun bir xil ko'rinuvchanlik */
@@ -604,6 +798,260 @@ class InterestingTaskController extends Controller
         }
 
         return response()->json(['status' => 'success', 'data' => ['submission' => $sub]]);
+    }
+
+    /**
+     * Auto-check tavsiyasi (preview): tekshiruvchi uchun boshlang'ich ball va correctness.
+     *
+     * @return array{
+     *   supported: bool,
+     *   is_correct: bool|null,
+     *   score: int|null,
+     *   reason: string
+     * }
+     */
+    private function buildAutoCheck(TaskAnswer $answer): array
+    {
+        $question = $answer->question;
+        if (!$question) {
+            return [
+                'supported' => false,
+                'is_correct' => null,
+                'score' => null,
+                'reason' => 'Question topilmadi.',
+            ];
+        }
+
+        $matchData = is_array($question->match_data) ? $question->match_data : [];
+
+        return match ($question->question_type) {
+            TaskQuestion::TYPE_MATCH => $this->autoCheckMatch($answer->answer_text, $matchData),
+            TaskQuestion::TYPE_WORD_SEARCH => $this->autoCheckWordSearch($answer->answer_text, $matchData),
+            TaskQuestion::TYPE_MATRIX_CLASSIFICATION => $this->autoCheckMatrix($answer->answer_text, $matchData),
+            TaskQuestion::TYPE_TEXT, TaskQuestion::TYPE_IMAGE => $this->autoCheckByAcceptedAnswers($answer->answer_text, $matchData),
+            default => [
+                'supported' => false,
+                'is_correct' => null,
+                'score' => null,
+                'reason' => 'Bu savol turi uchun auto-check yoqilmagan.',
+            ],
+        };
+    }
+
+    private function autoCheckMatch(string $answerText, array $matchData): array
+    {
+        $left = is_array($matchData['left'] ?? null) ? $matchData['left'] : [];
+        $right = is_array($matchData['right'] ?? null) ? $matchData['right'] : [];
+        $expectedTotal = min(count($left), count($right));
+
+        if ($expectedTotal < 1) {
+            return [
+                'supported' => false,
+                'is_correct' => null,
+                'score' => null,
+                'reason' => 'Juftlash answer key mavjud emas.',
+            ];
+        }
+
+        $decoded = $this->decodeJsonArray($answerText);
+        $pairs = is_array($decoded['pairs'] ?? null) ? $decoded['pairs'] : [];
+
+        $submittedMap = [];
+        foreach ($pairs as $pair) {
+            if (!is_array($pair) || count($pair) < 2) {
+                continue;
+            }
+            $li = is_numeric($pair[0] ?? null) ? (int) $pair[0] : null;
+            $ri = is_numeric($pair[1] ?? null) ? (int) $pair[1] : null;
+            if ($li === null || $ri === null) {
+                continue;
+            }
+            if ($li < 0 || $ri < 0 || $li >= $expectedTotal || $ri >= $expectedTotal) {
+                continue;
+            }
+            $submittedMap[$li] = $ri;
+        }
+
+        $correct = 0;
+        foreach ($submittedMap as $li => $ri) {
+            if ($li === $ri) {
+                $correct++;
+            }
+        }
+
+        $score = (int) round(($correct / $expectedTotal) * 100);
+        $full = $correct === $expectedTotal && count($submittedMap) === $expectedTotal;
+
+        return [
+            'supported' => true,
+            'is_correct' => $full,
+            'score' => $score,
+            'reason' => "To'g'ri juftlar: {$correct}/{$expectedTotal}",
+        ];
+    }
+
+    private function autoCheckWordSearch(string $answerText, array $matchData): array
+    {
+        $clues = is_array($matchData['clues'] ?? null) ? $matchData['clues'] : [];
+        $expectedIds = [];
+        foreach ($clues as $clue) {
+            $id = is_array($clue) && is_numeric($clue['id'] ?? null) ? (int) $clue['id'] : 0;
+            if ($id > 0) {
+                $expectedIds[$id] = true;
+            }
+        }
+        $expected = array_keys($expectedIds);
+
+        if (count($expected) < 1) {
+            return [
+                'supported' => false,
+                'is_correct' => null,
+                'score' => null,
+                'reason' => 'Word search answer key mavjud emas.',
+            ];
+        }
+
+        $decoded = $this->decodeJsonArray($answerText);
+        $foundRaw = is_array($decoded['found_ids'] ?? null) ? $decoded['found_ids'] : [];
+        $foundIds = [];
+        foreach ($foundRaw as $id) {
+            if (is_numeric($id)) {
+                $num = (int) $id;
+                if ($num > 0) {
+                    $foundIds[$num] = true;
+                }
+            }
+        }
+
+        $found = array_keys($foundIds);
+        $correctFound = array_intersect($expected, $found);
+        $correctCount = count($correctFound);
+        $expectedTotal = count($expected);
+        $score = (int) round(($correctCount / $expectedTotal) * 100);
+        $full = $correctCount === $expectedTotal && count($found) === $expectedTotal;
+
+        return [
+            'supported' => true,
+            'is_correct' => $full,
+            'score' => $score,
+            'reason' => "Topilganlari: {$correctCount}/{$expectedTotal}",
+        ];
+    }
+
+    private function autoCheckMatrix(string $answerText, array $matchData): array
+    {
+        $answerKey = is_array($matchData['answer_key'] ?? null) ? $matchData['answer_key'] : [];
+        $methodExpected = is_array($answerKey['method'] ?? null) ? $answerKey['method'] : [];
+        $orderExpected = is_array($answerKey['order'] ?? null) ? $answerKey['order'] : [];
+
+        $decoded = $this->decodeJsonArray($answerText);
+        $methodGiven = is_array($decoded['method'] ?? null) ? $decoded['method'] : [];
+        $orderGiven = is_array($decoded['order'] ?? null) ? $decoded['order'] : [];
+
+        $totalChecks = 0;
+        $correct = 0;
+
+        foreach ($methodExpected as $rowId => $expectedMethod) {
+            $exp = is_string($expectedMethod) ? trim($expectedMethod) : '';
+            if (!in_array($exp, ['solve', 'ammonia', 'none'], true)) {
+                continue;
+            }
+            $totalChecks++;
+            $given = isset($methodGiven[$rowId]) ? (string) $methodGiven[$rowId] : null;
+            if ($given === $exp) {
+                $correct++;
+            }
+        }
+
+        foreach ($orderExpected as $rowId => $expectedOrder) {
+            if (!is_numeric($expectedOrder)) {
+                continue;
+            }
+            $totalChecks++;
+            $exp = (int) $expectedOrder;
+            $given = isset($orderGiven[$rowId]) && is_numeric($orderGiven[$rowId])
+                ? (int) $orderGiven[$rowId]
+                : null;
+            if ($given !== null && $given === $exp) {
+                $correct++;
+            }
+        }
+
+        if ($totalChecks < 1) {
+            return [
+                'supported' => false,
+                'is_correct' => null,
+                'score' => null,
+                'reason' => 'Matrix answer key topilmadi.',
+            ];
+        }
+
+        $score = (int) round(($correct / $totalChecks) * 100);
+
+        return [
+            'supported' => true,
+            'is_correct' => $correct === $totalChecks,
+            'score' => $score,
+            'reason' => "To'g'ri bandlar: {$correct}/{$totalChecks}",
+        ];
+    }
+
+    private function autoCheckByAcceptedAnswers(string $answerText, array $matchData): array
+    {
+        $candidates = [];
+        if (is_string($matchData['answer'] ?? null) && trim($matchData['answer']) !== '') {
+            $candidates[] = (string) $matchData['answer'];
+        }
+        if (is_array($matchData['accepted_answers'] ?? null)) {
+            foreach ($matchData['accepted_answers'] as $item) {
+                if (is_string($item) && trim($item) !== '') {
+                    $candidates[] = $item;
+                }
+            }
+        }
+        if (is_array($matchData['answers'] ?? null)) {
+            foreach ($matchData['answers'] as $item) {
+                if (is_string($item) && trim($item) !== '') {
+                    $candidates[] = $item;
+                }
+            }
+        }
+
+        $normalizedExpected = [];
+        foreach ($candidates as $candidate) {
+            $normalizedExpected[$this->normalizeAnswer((string) $candidate)] = true;
+        }
+
+        if (count($normalizedExpected) < 1) {
+            return [
+                'supported' => false,
+                'is_correct' => null,
+                'score' => null,
+                'reason' => 'Bu savolda oldindan answer key berilmagan.',
+            ];
+        }
+
+        $actual = $this->normalizeAnswer($answerText);
+        $ok = $actual !== '' && isset($normalizedExpected[$actual]);
+
+        return [
+            'supported' => true,
+            'is_correct' => $ok,
+            'score' => $ok ? 100 : 0,
+            'reason' => $ok ? 'Javob answer key bilan mos.' : 'Javob answer key bilan mos emas.',
+        ];
+    }
+
+    private function decodeJsonArray(string $raw): array
+    {
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    private function normalizeAnswer(string $value): string
+    {
+        $collapsed = preg_replace('/\s+/u', ' ', trim($value)) ?? '';
+        return mb_strtoupper($collapsed);
     }
 
     private function fail($errors, int $status = 400): JsonResponse

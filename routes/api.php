@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SchoolController;
 use App\Http\Controllers\Api\MineController;
 use App\Http\Controllers\Api\LessonController;
+use App\Http\Controllers\Api\LessonLabItemController;
 use App\Http\Controllers\Api\FormulaController;
 use App\Http\Controllers\Api\ChemicalReactionController;
 use App\Http\Controllers\Api\ChemicalReactionTypeController;
@@ -118,6 +119,10 @@ Route::prefix('v1')->middleware('api.key')->group(function () {
         Route::apiResource('schools', SchoolController::class);
         Route::apiResource('mines', MineController::class)->except(['index', 'show']);
         Route::apiResource('lessons', LessonController::class)->except(['index', 'show']);
+        Route::get('lessons/{lesson}/lab-items', [LessonLabItemController::class, 'index']);
+        Route::post('lessons/{lesson}/lab-items', [LessonLabItemController::class, 'store']);
+        Route::put('lesson-lab-items/{item}', [LessonLabItemController::class, 'update']);
+        Route::delete('lesson-lab-items/{item}', [LessonLabItemController::class, 'destroy']);
         Route::apiResource('formulas', FormulaController::class)->except(['index', 'show']);
         
         // App Settings & Reviews
@@ -165,9 +170,13 @@ Route::prefix('v1')->middleware('api.key')->group(function () {
         // Submissions — admin
         Route::get('task-submissions', [InterestingTaskController::class, 'submissions']);
         Route::patch('task-submissions/visibility-bulk', [InterestingTaskController::class, 'bulkUpdateSubmissionVisibility']);
+        Route::patch('task-submissions/reset-bulk', [InterestingTaskController::class, 'bulkResetSubmissions']);
+        Route::delete('task-submissions/bulk', [InterestingTaskController::class, 'bulkDestroySubmissions']);
         Route::get('task-submissions/{id}', [InterestingTaskController::class, 'submissionDetail'])->whereNumber('id');
         Route::put('task-submissions/{id}/check', [InterestingTaskController::class, 'checkSubmission'])->whereNumber('id');
         Route::patch('task-submissions/{id}/visibility', [InterestingTaskController::class, 'updateSubmissionVisibility'])->whereNumber('id');
+        Route::patch('task-submissions/{id}/reset', [InterestingTaskController::class, 'resetSubmission'])->whereNumber('id');
+        Route::delete('task-submissions/{id}', [InterestingTaskController::class, 'destroySubmission'])->whereNumber('id');
 
         // My submissions — mobile auth
         Route::get('my-submissions', [InterestingTaskController::class, 'mySubmissions']);

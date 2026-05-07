@@ -21,4 +21,9 @@ class Lesson extends Model
     {
         return $this->hasMany(LessonTranslation::class);
     }
+
+    public function labItems(): HasMany
+    {
+        return $this->hasMany(LessonLabItem::class)->orderBy('sort_order')->orderBy('id');
+    }
 }

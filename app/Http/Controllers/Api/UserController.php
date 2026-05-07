@@ -35,6 +35,9 @@ class UserController extends Controller
             'password' => 'required|string|min:8',
             'role' => 'nullable|string|exists:roles,name',
             'school_id' => 'nullable|integer|exists:schools,id',
+            'phone' => 'nullable|string|max:32|unique:users,phone',
+            'school_name' => 'nullable|string|max:255',
+            'grade' => 'nullable|string|max:50',
         ]);
 
         if ($validator->fails()) {
@@ -44,7 +47,7 @@ class UserController extends Controller
             ], 422);
         }
 
-        $user = $this->repository->create($request->all());
+        $user = $this->repository->create($this->normalizeNullableUserFields($validator->validated()));
 
         return response()->json([
             'status' => 'success',
@@ -78,6 +81,9 @@ class UserController extends Controller
             'password' => 'nullable|string|min:8',
             'role' => 'nullable|string|exists:roles,name',
             'school_id' => 'nullable|integer|exists:schools,id',
+            'phone' => 'nullable|string|max:32|unique:users,phone,'.$id,
+            'school_name' => 'nullable|string|max:255',
+            'grade' => 'nullable|string|max:50',
         ]);
 
         if ($validator->fails()) {
@@ -87,7 +93,7 @@ class UserController extends Controller
             ], 422);
         }
 
-        $user = $this->repository->update($id, $request->all());
+        $user = $this->repository->update($id, $this->normalizeNullableUserFields($validator->validated()));
 
         if (!$user) {
             return response()->json([
@@ -117,5 +123,20 @@ class UserController extends Controller
             'status' => 'success',
             'data' => null
         ], 204);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalizeNullableUserFields(array $data): array
+    {
+        foreach (['username', 'phone', 'school_name', 'grade'] as $field) {
+            if (array_key_exists($field, $data) && $data[$field] === '') {
+                $data[$field] = null;
+            }
+        }
+
+        return $data;
     }
 }

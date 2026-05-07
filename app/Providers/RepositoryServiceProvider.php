@@ -44,6 +44,11 @@ class RepositoryServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            \App\Repositories\Interfaces\LessonLabItemRepositoryInterface::class,
+            \App\Repositories\Eloquent\LessonLabItemRepository::class
+        );
+
+        $this->app->bind(
             \App\Repositories\Interfaces\FormulaRepositoryInterface::class,
             \App\Repositories\Eloquent\FormulaRepository::class
         );
