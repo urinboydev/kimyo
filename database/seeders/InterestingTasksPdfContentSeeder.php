@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\InterestingTask;
-use App\Models\TaskAnswer;
 use App\Models\TaskQuestion;
 use App\Models\TaskSubmission;
 use Illuminate\Database\Seeder;
@@ -11,32 +10,38 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * qt.pdf dagi "qiziqarli topshiriqlar" mazmuni (matn qismi).
- * Qayta ishga tushirganda mavjud topshiriqlar va ularga bog'langan topshiruvlar o'chiriladi.
+ * Qayta ishga tushirganda faqat «interesting» turidagi mavzular qayta yuklanadi; loyiha mazmuniga tegilmaydi.
  */
 class InterestingTasksPdfContentSeeder extends Seeder
 {
     public function run(): void
     {
         DB::transaction(function (): void {
-            TaskAnswer::query()->delete();
-            TaskSubmission::query()->delete();
-            TaskQuestion::query()->delete();
-            InterestingTask::query()->delete();
+            $interestingIds = InterestingTask::query()
+                ->where('task_kind', InterestingTask::KIND_INTERESTING)
+                ->pluck('id');
+            if ($interestingIds->isNotEmpty()) {
+                TaskSubmission::whereIn('task_id', $interestingIds)->delete();
+                TaskQuestion::whereIn('task_id', $interestingIds)->delete();
+                InterestingTask::whereIn('id', $interestingIds)->delete();
+            }
 
             $tasks = $this->taskDefinitions();
             foreach ($tasks as $sortOrder => $def) {
                 $task = InterestingTask::create([
-                    'title' => $def['title'],
+                    'title'       => $def['title'],
                     'description' => $def['description'] ?? null,
-                    'is_active' => true,
-                    'sort_order' => $sortOrder,
+                    'is_active'   => true,
+                    'sort_order'  => $sortOrder,
+                    'task_kind'   => InterestingTask::KIND_INTERESTING,
                 ]);
 
                 foreach ($def['questions'] as $qOrder => $body) {
                     TaskQuestion::create([
-                        'task_id' => $task->id,
-                        'body' => $body,
-                        'sort_order' => $qOrder,
+                        'task_id'       => $task->id,
+                        'body'          => $body,
+                        'sort_order'    => $qOrder,
+                        'question_type' => TaskQuestion::TYPE_TEXT,
                     ]);
                 }
             }

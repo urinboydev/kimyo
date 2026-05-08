@@ -18,19 +18,27 @@ class LessonController extends Controller
         $this->repository = $repository;
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $lessons = $this->repository->getAll();
-        return response()->json([
-            'status' => 'success',
-            'data' => ['lessons' => $lessons]
-        ]);
+        // summary=1: translations.content yo‘q — kichik javob (mobil ilova, bufferniy limitlar)
+        $lessons = $request->boolean('summary')
+            ? $this->repository->getAllSummary()
+            : $this->repository->getAll();
+        return response()->json(
+            [
+                'status' => 'success',
+                'data' => ['lessons' => $lessons],
+            ],
+            200,
+            [],
+            JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+        );
     }
 
     public function store(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'type' => 'required|in:theory,practice,lab',
+            'type' => 'required|in:theory,lab',
             'order' => 'integer',
             'is_active' => 'boolean',
             'translations' => 'required|array|min:1',
@@ -56,18 +64,26 @@ class LessonController extends Controller
 
     public function show(Lesson $lesson): JsonResponse
     {
+        $lesson->loadCount([
+            'labItems as lab_items_count' => fn ($q) => $q->where('is_active', true),
+        ]);
         $lesson->load('translations.language');
 
-        return response()->json([
-            'status' => 'success',
-            'data' => ['lesson' => $lesson]
-        ]);
+        return response()->json(
+            [
+                'status' => 'success',
+                'data' => ['lesson' => $lesson],
+            ],
+            200,
+            [],
+            JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+        );
     }
 
     public function update(Request $request, Lesson $lesson): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'type' => 'in:theory,practice,lab',
+            'type' => 'in:theory,lab',
             'order' => 'integer',
             'is_active' => 'boolean',
             'translations' => 'array',

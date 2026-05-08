@@ -51,9 +51,30 @@ class LessonRepository implements LessonRepositoryInterface
         return $out;
     }
 
+    public function getAllSummary(): Collection
+    {
+        return $this->model
+            ->withCount(['labItems as lab_items_count' => fn ($q) => $q->where('is_active', true)])
+            ->with([
+                'translations' => static fn ($q) => $q->select([
+                    'id',
+                    'lesson_id',
+                    'language_id',
+                    'title',
+                ]),
+                'translations.language',
+            ])
+            ->orderBy('order')
+            ->get();
+    }
+
     public function getAll(): Collection
     {
-        return $this->model->with('translations.language')->orderBy('order')->get();
+        return $this->model
+            ->withCount(['labItems as lab_items_count' => fn ($q) => $q->where('is_active', true)])
+            ->with('translations.language')
+            ->orderBy('order')
+            ->get();
     }
 
     public function findById(int $id): ?Lesson

@@ -9,6 +9,10 @@ use Illuminate\Database\Seeder;
 
 class AppSettingSeeder extends Seeder
 {
+    private const APP_VERSION = 'v2.5.08';
+
+    private const APP_VERSION_CODE = 23;
+
     /**
      * @var array<string, string>
      */
@@ -21,10 +25,21 @@ class AppSettingSeeder extends Seeder
 
     public function run(): void
     {
+        $existing = AppSetting::query()->first();
+
+        if ($existing !== null) {
+            $existing->update([
+                'app_version' => self::APP_VERSION,
+                'app_version_code' => self::APP_VERSION_CODE,
+            ]);
+
+            return;
+        }
+
         AppSetting::create([
-            'app_version' => 'v2.5.08',
-            'app_version_code' => 23,
-            
+            'app_version' => self::APP_VERSION,
+            'app_version_code' => self::APP_VERSION_CODE,
+
             // Author info from screenshot
             'author_name' => 'Bekimbetova Gulnaz Nabatovna',
             'author_role' => 'Kimyo fani o\'qituvchisi',

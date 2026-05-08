@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('lessons', function (Blueprint $table) {
             $table->id();
-            $table->enum('type', ['theory', 'practice', 'lab'])->default('theory');
+            $table->enum('type', ['theory', 'lab'])->default('theory');
             $table->integer('order')->default(0);
             $table->boolean('is_active')->default(true);
             $table->timestamps();

@@ -20,14 +20,22 @@ class InterestingTaskController extends Controller
     public function store(Request $request): JsonResponse
     {
         $v = Validator::make($request->all(), [
-            'title'      => 'required|string|max:255',
-            'description'=> 'nullable|string',
-            'is_active'  => 'boolean',
-            'sort_order' => 'integer|min:0',
+            'title'       => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'is_active'   => 'boolean',
+            'sort_order'  => 'integer|min:0',
+            'task_kind'   => 'sometimes|in:interesting,project',
         ]);
-        if ($v->fails()) return $this->fail($v->errors(), 422);
+        if ($v->fails()) {
+            return $this->fail($v->errors(), 422);
+        }
 
-        $task = InterestingTask::create($v->validated());
+        $data = $v->validated();
+        if (! isset($data['task_kind'])) {
+            $data['task_kind'] = InterestingTask::KIND_INTERESTING;
+        }
+
+        $task = InterestingTask::create($data);
 
         return response()->json(['status' => 'success', 'data' => ['task' => $task]], 201);
     }
@@ -36,10 +44,11 @@ class InterestingTaskController extends Controller
     {
         $task = InterestingTask::findOrFail($id);
         $v = Validator::make($request->all(), [
-            'title'      => 'sometimes|required|string|max:255',
-            'description'=> 'nullable|string',
-            'is_active'  => 'boolean',
-            'sort_order' => 'integer|min:0',
+            'title'       => 'sometimes|required|string|max:255',
+            'description' => 'nullable|string',
+            'is_active'   => 'boolean',
+            'sort_order'  => 'integer|min:0',
+            'task_kind'   => 'sometimes|in:interesting,project',
         ]);
         if ($v->fails()) return $this->fail($v->errors(), 422);
 
@@ -659,8 +668,16 @@ class InterestingTaskController extends Controller
         $user = $request->user();
         $isAdmin = $user && ($user->role ?? null) === 'admin';
 
-        if (!$isAdmin) {
+        if (! $isAdmin) {
             $query->where('is_active', true);
+        }
+
+        $kind = $request->query('kind');
+        if ($kind === InterestingTask::KIND_INTERESTING || $kind === InterestingTask::KIND_PROJECT) {
+            $query->where('task_kind', $kind);
+        } elseif (! $isAdmin) {
+            // Eski mobil versiyalar parametrsiz chaqirsa — faqat qiziqarli topshiriqlar
+            $query->where('task_kind', InterestingTask::KIND_INTERESTING);
         }
 
         $tasks = $query->get();

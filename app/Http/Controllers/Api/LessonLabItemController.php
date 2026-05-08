@@ -19,10 +19,15 @@ class LessonLabItemController extends Controller
 
     public function index(Lesson $lesson): JsonResponse
     {
-        return response()->json([
-            'status' => 'success',
-            'data' => ['items' => $this->repository->allForLesson($lesson->id)],
-        ]);
+        return response()->json(
+            [
+                'status' => 'success',
+                'data' => ['items' => $this->repository->allForLesson($lesson->id)],
+            ],
+            200,
+            [],
+            JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+        );
     }
 
     public function store(Request $request, Lesson $lesson): JsonResponse

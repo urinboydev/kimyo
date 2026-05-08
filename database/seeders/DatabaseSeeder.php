@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             FormulaSeeder::class,
             QuizSeeder::class,
             ChemistryTopicsQuizSeeder::class,
+            ChemistryTopicsTheorySeeder::class,
             GeographyPoliticalMapSeeder::class,
             GeographyContinentsSeeder::class,
             GeographyCapitalsSeeder::class,
@@ -33,6 +34,7 @@ class DatabaseSeeder extends Seeder
             ChemicalReactionSeeder::class,
             NeighborCountrySeeder::class,
             InterestingTasksPdfContentSeeder::class,
+            LessonProjectsSeeder::class,
             DocumentSeeder::class,
         ]);
 

@@ -121,6 +121,16 @@ class ElementController extends Controller
         }
         // JSON/parser buzuvchi boshqaruv belgilari (vertikal tab, 0x7F va h.k.)
         $clean = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $clean);
+        // Zero-width / format belgilari (admin Word dan yopishtirishi mumkin)
+        $clean = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}\x{2060}]/u', '', $clean);
+        // Qo‘shiqlar / ustunlar uchun maxsus bo‘linishlari — oddiy bo‘shliqqa (JSON uchun xavfsiz)
+        $clean = preg_replace('/[\x{2028}\x{2029}\x{0085}]/u', ' ', $clean);
+        // “smart” tirnoqlar — oddiy ASCII ga (Dart/ boshqa JSON-parserlar uchun barqaror)
+        $clean = str_replace(
+            ["\xE2\x80\x9C", "\xE2\x80\x9D", "\xE2\x80\x98", "\xE2\x80\x99", "\xC2\xAB", "\xC2\xBB"],
+            ['"', '"', "'", "'", '"', '"'],
+            $clean
+        );
 
         return $clean;
     }

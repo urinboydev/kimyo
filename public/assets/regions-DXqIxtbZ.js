@@ -1,1 +1,0 @@
-import{t as e}from"./client-XQFsH1Kl.js";var t={getAll:async()=>(await e.get(`/regions`)).data,create:async t=>(await e.post(`/regions`,t)).data,update:async(t,n)=>(await e.put(`/regions/${t}`,n)).data,delete:async t=>(await e.delete(`/regions/${t}`)).data};export{t};

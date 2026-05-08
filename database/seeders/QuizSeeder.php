@@ -15,28 +15,52 @@ class QuizSeeder extends Seeder
 {
     use SeedsTranslatableByLanguageCode;
 
+    private const SLUGS = ['elements', 'periodic_table'];
+
     public function run(): void
     {
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        Quiz::truncate();
-        Question::truncate();
-        Option::truncate();
-        QuestionTranslation::truncate();
-        OptionTranslation::truncate();
+
+        $quizIds = DB::table('quizzes')->whereIn('category', self::SLUGS)->pluck('id');
+        if ($quizIds->isNotEmpty()) {
+            $qIds      = DB::table('questions')->whereIn('quiz_id', $quizIds)->pluck('id');
+            $optionIds = $qIds->isNotEmpty()
+                ? DB::table('options')->whereIn('question_id', $qIds)->pluck('id')
+                : collect();
+
+            if ($optionIds->isNotEmpty()) {
+                DB::table('option_translations')->whereIn('option_id', $optionIds->toArray())->delete();
+                DB::table('options')->whereIn('question_id', $qIds->toArray())->delete();
+            }
+            if ($qIds->isNotEmpty()) {
+                DB::table('question_translations')->whereIn('question_id', $qIds->toArray())->delete();
+                DB::table('questions')->whereIn('quiz_id', $quizIds->toArray())->delete();
+            }
+            DB::table('quizzes')->whereIn('category', self::SLUGS)->delete();
+        }
+
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
         $byCode = $this->languageIdsByCode();
 
         $elementsQuiz = Quiz::create([
-            'category' => 'elements',
-            'type' => 'chemistry',
-            'is_active' => true,
+            'category'   => 'elements',
+            'type'       => 'chemistry',
+            'title_uz'   => 'Kimyoviy elementlar',
+            'title_ru'   => 'Химические элементы',
+            'title_en'   => 'Chemical elements',
+            'sort_order' => 0,
+            'is_active'  => true,
         ]);
 
         $periodicQuiz = Quiz::create([
-            'category' => 'periodic_table',
-            'type' => 'chemistry',
-            'is_active' => true,
+            'category'   => 'periodic_table',
+            'type'       => 'chemistry',
+            'title_uz'   => 'Davriy jadval',
+            'title_ru'   => 'Периодическая таблица',
+            'title_en'   => 'Periodic table',
+            'sort_order' => 10,
+            'is_active'  => true,
         ]);
 
         $elementQuestions = [
@@ -191,8 +215,8 @@ class QuizSeeder extends Seeder
                     3 => ['text' => 'How many groups are there in the periodic table?'],
                 ],
                 'options' => [
-                    ['is_correct' => false, 'translations' => [1 => '8', 2 => '8', 3 => '8']],
-                    ['is_correct' => true, 'translations' => [1 => '18', 2 => '18', 3 => '18']],
+                    ['is_correct' => true, 'translations' => [1 => '8', 2 => '8', 3 => '8']],
+                    ['is_correct' => false, 'translations' => [1 => '18', 2 => '18', 3 => '18']],
                     ['is_correct' => false, 'translations' => [1 => '10', 2 => '10', 3 => '10']],
                     ['is_correct' => false, 'translations' => [1 => '7', 2 => '7', 3 => '7']],
                 ]
@@ -235,8 +259,8 @@ class QuizSeeder extends Seeder
                 'options' => [
                     ['is_correct' => false, 'translations' => [1 => '1-guruh', 2 => '1-я группа', 3 => 'Group 1']],
                     ['is_correct' => false, 'translations' => [1 => '17-guruh', 2 => '17-я группа', 3 => 'Group 17']],
-                    ['is_correct' => true, 'translations' => [1 => '18-guruh', 2 => '18-я группа', 3 => 'Group 18']],
-                    ['is_correct' => false, 'translations' => [1 => '8-guruh', 2 => '8-я группа', 3 => 'Group 8']],
+                    ['is_correct' => false, 'translations' => [1 => '18-guruh', 2 => '18-я группа', 3 => 'Group 18']],
+                    ['is_correct' => true, 'translations' => [1 => '8-guruh', 2 => '8-я группа', 3 => 'Group 8']],
                 ]
             ],
             [
@@ -276,8 +300,8 @@ class QuizSeeder extends Seeder
                 ],
                 'options' => [
                     ['is_correct' => false, 'translations' => [1 => '2', 2 => '2', 3 => '2']],
-                    ['is_correct' => true, 'translations' => [1 => '8', 2 => '8', 3 => '8']],
-                    ['is_correct' => false, 'translations' => [1 => '18', 2 => '18', 3 => '18']],
+                    ['is_correct' => false, 'translations' => [1 => '8', 2 => '8', 3 => '8']],
+                    ['is_correct' => true, 'translations' => [1 => '18', 2 => '18', 3 => '18']],
                     ['is_correct' => false, 'translations' => [1 => '32', 2 => '32', 3 => '32']],
                 ]
             ],

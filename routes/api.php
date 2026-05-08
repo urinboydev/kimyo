@@ -77,6 +77,7 @@ Route::prefix('v1')->middleware('api.key')->group(function () {
     Route::get('formulas', [FormulaController::class, 'index']);
     Route::get('formulas/{formula}', [FormulaController::class, 'show']);
     Route::get('chemical-reactions', [ChemicalReactionController::class, 'index']);
+    Route::get('lessons/{lesson}/lab-items', [LessonLabItemController::class, 'index']);
     Route::get('standalone-quizzes', [StandaloneQuizController::class, 'index']);
     Route::get('standalone-quizzes/{id}', [StandaloneQuizController::class, 'show'])->whereNumber('id');
     Route::get('settings', [AppSettingController::class, 'index']);

@@ -14,6 +14,7 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->boolean('is_active')->default(true);
             $table->unsignedSmallInteger('sort_order')->default(0);
+            $table->string('task_kind', 32)->default('interesting');
             $table->timestamps();
         });
     }
