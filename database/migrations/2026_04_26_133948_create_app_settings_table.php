@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::create('app_settings', function (Blueprint $table) {
             $table->id();
-            $table->string('app_version')->default('v2.4.26');
-            $table->integer('app_version_code')->default(22);
+            $table->string('app_version')->default('v2.5.08');
+            $table->integer('app_version_code')->default(23);
             
             // Author info
             $table->string('author_name')->nullable();

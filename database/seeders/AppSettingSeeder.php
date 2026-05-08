@@ -22,8 +22,8 @@ class AppSettingSeeder extends Seeder
     public function run(): void
     {
         AppSetting::create([
-            'app_version' => 'v2.4.26',
-            'app_version_code' => 22,
+            'app_version' => 'v2.5.08',
+            'app_version_code' => 23,
             
             // Author info from screenshot
             'author_name' => 'Bekimbetova Gulnaz Nabatovna',

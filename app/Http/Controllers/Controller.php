@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use OpenApi\Attributes as OA;
 
 #[OA\Info(
-    version: "2.4.26",
+    version: "2.5.08",
     title: "Kimyo v2 API Documentation",
     description: "9-sinf o'quvchilari uchun interaktiv kimyo platformasi API hujjatlari",
     contact: new OA\Contact(email: "admin@kimyo.uz")
